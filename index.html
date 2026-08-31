@@ -272,6 +272,13 @@
   .subtab-btn.on{color:var(--ink); background:linear-gradient(120deg,var(--brass),#c9a45f); border-color:var(--brass); font-weight:600;}
   .cyc-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
   .cyc-title{font-size:14px; font-weight:600; color:var(--brass);}
+  .formula-box{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; line-height:1.7; color:var(--fg-dim);
+    background:var(--panel2); border:1px dashed var(--line); border-radius:8px; padding:11px 14px; margin-top:10px;
+  }
+  .formula-box b{color:var(--fg); font-weight:600;}
+  .formula-box .fl{display:block;}
+  .readout.mini-readout{grid-template-columns:repeat(2,1fr); margin-top:16px;}
 
   /* pulso cuando un valor cambia */
   @keyframes flashUp{0%{color:var(--pos); text-shadow:0 0 16px rgba(111,187,143,.75);} 100%{}}
@@ -463,7 +470,7 @@
 
 <div class="subtab-nav">
   <button type="button" class="subtab-btn on" id="subFutChallenge">Balanza por challenge</button>
-  <button type="button" class="subtab-btn" id="subFutAttempts">Costo de funded por intentos</button>
+  <button type="button" class="subtab-btn" id="subFutAttempts">Balanza x Funded</button>
 </div>
 
 <div id="futChallengeView">
@@ -566,7 +573,7 @@
     <div class="grid g2" style="margin-top:16px;">
       <div class="field"><label for="futMode">Modo de balanza</label>
         <select id="futMode">
-          <option value="estatico">Colchón estático · el drawdown se congela (real)</option>
+          <option value="estatico">Trailing · el colchón sube con el equity y se congela al tocar el máximo (real)</option>
         </select>
       </div>
       <div class="field"><label for="futRetiro">Retiro máx del profit (%)</label><input type="number" id="futRetiro" value="50" min="1" max="100" step="5"></div>
@@ -589,6 +596,12 @@
       <div class="led-row"><span class="k">Gasto total en broker (costo + balanza)</span><span class="v neg" id="futDHedge">−$1,465</span></div>
       <div class="led-row total"><span class="k">Profit real de la vuelta</span><span class="v" id="futDProfit">+$335</span></div>
       <div class="led-row"><span class="k">ROI sobre el gasto total</span><span class="v" id="futDCycRoi">+23%</span></div>
+      <div class="formula-box">
+        <span class="fl">Retirable = Profit total × Retiro máx% → <b id="futDF1">$4,000 × 50% = $2,000</b></span>
+        <span class="fl">Retiro (split) = Retirable × Split% → <b id="futDF2">$2,000 × 90% = $1,800</b></span>
+        <span class="fl">Profit real = Retiro − Gasto total en broker → <b id="futDF3">$1,800 − $1,465 = $335</b></span>
+        <span class="fl">ROI = Profit real ÷ Gasto total en broker → <b id="futDF4">$335 ÷ $1,465 = 23%</b></span>
+      </div>
       <div class="divider" id="futDMultiRow">
         <div class="led-row"><span class="k">Cuentas por lote</span><span class="v brass" id="futDCuentasShow">×5</span></div>
         <div class="led-row"><span class="k">Profit total generado × cuentas</span><span class="v" id="futDProfitLucidX">$20,000</span></div>
@@ -597,6 +610,34 @@
         <div class="led-row total"><span class="k">Profit real × cuentas</span><span class="v" id="futDProfitX">+$1,676</span></div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ============ F5 · CICLOS DE PAGO 2 → 4 ============ -->
+<section>
+  <div class="sec-head"><span class="sec-num">05</span><span class="sec-eyebrow">Ciclos de pago 2 → 4</span></div>
+  <div class="note" style="margin-top:0; margin-bottom:14px;">
+    Del payout de la vuelta 1 solo se retira el porcentaje configurado arriba; el resto queda como sobrante
+    en la cuenta. Para el ciclo 2 se arriesga TODO ese sobrante en un día fuerte del lado de futuros — si sale
+    bien se gana el sobrante completo, y eso cuesta en el broker exactamente el valor de balanza que coloques
+    (puede ser $0). Los 4 días mínimos siguientes buscan un monto fijo en futuros, y su costo en broker sale
+    por regla de 3 contra ese mismo día fuerte: sobrante es a balanza como monto del día es a su gasto.
+    El payout del ciclo = sobrante (ya en la cuenta) + ganancia del día fuerte (= sobrante otra vez) + los
+    días mínimos. Cada ciclo alimenta el sobrante del siguiente.
+  </div>
+  <div class="grid g3">
+    <div class="field"><label for="futDiasMinPago">Días mínimos por ciclo de pago</label><input type="number" id="futDiasMinPago" value="5" min="1" max="20" step="1"></div>
+    <div class="field"><label>Retiro / split usados</label><div class="mini" style="margin-top:11px;">Reutiliza "Retiro máx del profit" y "Profit split" de arriba (sección 04).</div></div>
+    <div class="field"><label for="futBono">Bono del broker sobre depósito (%)</label><input type="number" id="futBono" value="0" min="0" max="200" step="5"></div>
+  </div>
+  <div id="futCyclesContainer" style="margin-top:16px;"></div>
+  <div class="readout mini-readout">
+    <div class="ro-cell"><span class="ro-lbl">Profit total (retiros 1→4)</span><span class="ro-val" id="futProfitTotalKpi">$0</span></div>
+    <div class="ro-cell"><span class="ro-lbl">ROI total (1→4)</span><span class="ro-val" id="futRoiTotalKpi">+0%</span></div>
+  </div>
+  <div class="formula-box">
+    <span class="fl"><b>Profit total</b> = retiro del ciclo 1 + retiros de los ciclos 2, 3 y 4 → <b id="futTotalF1">—</b></span>
+    <span class="fl"><b>ROI total</b> = beneficio neto acumulado (1→4) ÷ inversión real acumulada (1→4) → <b id="futTotalF2">—</b></span>
   </div>
 </section>
 
@@ -609,62 +650,76 @@
 <section>
   <div class="sec-head"><span class="sec-num">01</span><span class="sec-eyebrow">Intentos y costo</span></div>
   <div class="grid g3">
-    <div class="field"><label for="attFondeadas">Cuentas fondeadas (logradas)</label><input type="number" id="attFondeadas" value="1" min="1" step="1"></div>
-    <div class="field"><label for="attIntentos">Challenges comprados (intentos)</label><input type="number" id="attIntentos" value="3" min="1" step="1"></div>
-    <div class="field"><label for="attCosto">Costo real de cada challenge (USD)</label><input type="number" id="attCosto" value="105" min="0" step="0.5"></div>
+    <div class="field"><label for="attCosto">Costo del Challenge (USD)</label><input type="number" id="attCosto" value="105" min="0" step="0.5"></div>
+    <div class="field"><label for="attIntentos">Número de Intentos</label><input type="number" id="attIntentos" value="3" min="1" step="1"></div>
+    <div class="field"><label for="attFondeadas">Funded (cuentas logradas)</label><input type="number" id="attFondeadas" value="1" min="1" step="1"></div>
   </div>
   <div class="panel" style="margin-top:16px;">
-    <div class="led-row"><span class="k">Intentos por cuenta fondeada</span><span class="v" id="attRatioIntentos">3.0×</span></div>
-    <div class="led-row total"><span class="k">Costo total de intentos — depósito para la balanza</span><span class="v brass" id="attTotalIntentos">$315.00</span></div>
+    <div class="led-row"><span class="k">Costo pal Broker</span><span class="v" id="attTotalIntentos">$315.00</span></div>
+    <div class="led-row"><span class="k">Balanza pal colchón</span><span class="v" id="attColchon">$315.00</span></div>
+    <div class="led-row total" style="background:var(--brass-bg); margin:7px -20px -18px; padding:14px 20px; border-radius:0 0 var(--radius) var(--radius); border-top:1px solid rgba(217,181,111,.3);"><span class="k">Costo de una Funded + Colchón</span><span class="v brass" id="attFundedMasColchon" style="font-size:16px;">$630.00</span></div>
   </div>
-  <div class="note">Se multiplica el costo del challenge por el número de veces que se compró (intentos), no por las cuentas fondeadas. Ese total es el capital que hay que depositar en el broker para abrir la cobertura (posición real opuesta al trade en futuros): si el challenge se quema, el broker devuelve ese capital antes de llegar a la funded.</div>
+  <div class="note">El costo del challenge se multiplica por el número de intentos → costo pal broker. La balanza pal colchón deposita otra vez esa misma cantidad, así que el costo de una funded + colchón queda en el doble del costo pal broker. Ese valor es la base de la regla de 3 con el Max Loss Limit.</div>
 </section>
 
-<!-- ============ A2 · COBERTURA EN BROKER ============ -->
+<!-- ============ A2 · DÍAS MÍNIMOS · REGLA DE 3 ============ -->
 <section>
-  <div class="sec-head"><span class="sec-num">02</span><span class="sec-eyebrow">Cobertura en broker</span></div>
+  <div class="sec-head"><span class="sec-num">02</span><span class="sec-eyebrow">Días mínimos · regla de 3</span></div>
   <div class="grid g3">
-    <div class="field"><label for="attAcct">Tamaño de cuenta funded (USD)</label><input type="number" id="attAcct" value="50000" min="0" step="1000"></div>
-    <div class="field"><label for="attMaxLoss">Max Loss Limit (USD)</label><input type="number" id="attMaxLoss" value="2000" min="0" step="50"><div class="mini" id="attMaxLossPct">4% de la cuenta</div></div>
-    <div class="field"><label for="attBono">Bono del broker sobre depósito (%)</label><input type="number" id="attBono" value="0" min="0" max="200" step="5"></div>
-  </div>
-  <div class="panel" style="margin-top:16px;">
-    <div class="led-row"><span class="k">Depósito real a colocar (dinero propio)</span><span class="v" id="attDepositoReal">$315.00</span></div>
-    <div class="led-row"><span class="k">Bono acreditado (perdible, no es capital propio)</span><span class="v pos" id="attBonoMonto">$0.00</span></div>
-  </div>
-  <div class="note">El bono es capital "perdible": no hace falta reponerlo si se pierde, así que reduce el dinero real que sale de tu bolsillo para lograr la misma cobertura. Con 50% de bono depositas 2/3 del total; con 100% depositas la mitad. El ROI de este tab siempre se calcula sobre el dinero real invertido, no sobre el total cubierto.</div>
-</section>
-
-<!-- ============ A3 · CICLO 1 · FONDEO ============ -->
-<section>
-  <div class="sec-head"><span class="sec-num">03</span><span class="sec-eyebrow">Ciclo 1 · fondeo (días mínimos)</span></div>
-  <div class="note" style="margin-top:0;">El depósito de la balanza (arriba) cuenta como el día 1 de los días mínimos que exige la firm. La proporción de la cobertura (regla de 3: monto del día ÷ Max Loss Limit) queda fija desde ese día 1 y se aplica igual a los días siguientes.</div>
-  <div class="grid g3" style="margin-top:14px;">
+    <div class="field"><label for="attMaxLoss">Max Loss Limit (USD)</label><input type="number" id="attMaxLoss" value="2000" min="0" step="50"></div>
     <div class="field"><label for="attDiasMin">Días mínimos requeridos</label><input type="number" id="attDiasMin" value="5" min="1" max="20" step="1"></div>
-    <div class="field"><label for="attRetiro">Retiro máx del profit (%)</label><input type="number" id="attRetiro" value="50" min="1" max="100" step="5"></div>
-    <div class="field"><label for="attSplit">Payout split (%)</label><input type="number" id="attSplit" value="90" min="50" max="100" step="5"></div>
+    <div class="field"><label for="attMontoResto">Monto días mínimos restantes (USD/día)</label><input type="number" id="attMontoResto" value="150" min="0" step="10"></div>
   </div>
-  <div class="grid g2" style="margin-top:16px;">
-    <div class="field"><label>Día 1 — depósito de intentos (automático)</label><div class="stat-val num" id="attDia1Display" style="padding:11px 13px; background:var(--panel2); border:1px solid var(--brass); border-radius:9px; font-size:14px; color:var(--brass);">$315.00</div></div>
-    <div class="field"><label for="attMontoResto">Monto días mínimos restantes (USD/día)</label><input type="number" id="attMontoResto" value="100" min="0" step="10"></div>
-  </div>
+  <div class="note" style="margin-top:14px;">El día 1 cuenta con el profit necesario para llegar al Max Loss Limit (el colchón se llena de un golpe). La proporción de la balanza — regla de 3: Funded + Colchón ÷ Max Loss Limit — queda fija desde ese día y se aplica igual a los <span id="attDiasRestantesLbl">4</span> días mínimos restantes.</div>
   <div class="divider">
     <div class="dwrap">
       <table class="dtable">
-        <thead><tr><th>Día</th><th>Monto</th><th>Protegido</th><th>Prop.</th><th>Gasto broker</th></tr></thead>
+        <thead><tr><th>Referencia</th><th>Resultado</th></tr></thead>
         <tbody id="attTable1"></tbody>
       </table>
     </div>
   </div>
-  <div class="divider">
-    <div class="led-row"><span class="k">Profit total generado (días mínimos)</span><span class="v" id="attC1ProfitLucid">$0</span></div>
-    <div class="led-row"><span class="k">Retirable (consistencia del profit)</span><span class="v" id="attC1Retirable">$0</span></div>
-    <div class="led-row"><span class="k">Retiro (split)</span><span class="v pos" id="attC1Retiro">+$0</span></div>
-    <div class="led-row"><span class="k">Gasto en broker durante los días mínimos</span><span class="v neg" id="attC1Gasto">−$0</span></div>
-    <div class="led-row"><span class="k">Capital protegido al cierre del ciclo</span><span class="v brass" id="attC1ProtFinal">$0</span></div>
-    <div class="led-row"><span class="k">Total invertido real (con bono aplicado)</span><span class="v" id="attC1Invertido">$0</span></div>
-    <div class="led-row total"><span class="k">Profit real del ciclo 1</span><span class="v" id="attC1Profit">+$0</span></div>
-    <div class="led-row"><span class="k">ROI del ciclo 1</span><span class="v" id="attC1Roi">+0%</span></div>
+</section>
+
+<!-- ============ A3 · CICLO 1 · PAYOUT ============ -->
+<section>
+  <div class="sec-head"><span class="sec-num">03</span><span class="sec-eyebrow">Ciclo 1 · payout</span></div>
+  <div class="grid g2">
+    <div class="field"><label for="attRetiro">Retiro máx del profit (%)</label><input type="number" id="attRetiro" value="50" min="1" max="100" step="5"></div>
+    <div class="field"><label for="attSplit">Payout split (%)</label><input type="number" id="attSplit" value="90" min="50" max="100" step="5"></div>
+  </div>
+  <div class="panel" style="margin-top:16px;">
+    <div class="led-row"><span class="k">Inversión total para payout</span><span class="v" id="attInversionTotal">$819.00</span></div>
+    <div class="divider">
+      <div class="led-row"><span class="k">Payout</span><span class="v pos" id="attPayout">$2,600.00</span></div>
+      <div class="led-row"><span class="k">Retiro del <span id="attRetiroPctLbl">50</span>%</span><span class="v pos" id="attRetiroMonto">$1,300.00</span></div>
+      <div class="led-row"><span class="k">Payout split <span id="attSplitPctLbl">90</span>%</span><span class="v brass" id="attSplitMonto">$1,170.00</span></div>
+    </div>
+    <div class="led-row total" style="background:var(--pos-bg); margin:7px -20px -18px; padding:14px 20px; border-radius:0 0 var(--radius) var(--radius); border-top:1px solid rgba(111,187,143,.3);"><span class="k">Beneficio neto primera ronda</span><span class="v pos" id="attBeneficioNeto" style="font-size:17px;">+$351.00</span></div>
+  </div>
+  <div class="led-row" style="margin-top:8px;"><span class="k">ROI</span><span class="v" id="attRoi1">+42.9%</span></div>
+  <div class="formula-box">
+    <span class="fl">Payout = Día 1 (Max Loss Limit) + días mínimos restantes → <b id="attF1">$2,000 + 4 × $150 = $2,600.00</b></span>
+    <span class="fl">Retiro = Payout × Retiro máx% → <b id="attF2">$2,600.00 × 50% = $1,300.00</b></span>
+    <span class="fl">Split = Retiro × Payout split% → <b id="attF3">$1,300.00 × 90% = $1,170.00</b></span>
+    <span class="fl">Beneficio neto = Split − Inversión total → <b id="attF4">$1,170.00 − $819.00 = $351.00</b></span>
+    <span class="fl">ROI = Beneficio neto ÷ Inversión total → <b id="attF5">$351.00 ÷ $819.00 = 42.9%</b></span>
+  </div>
+
+  <div class="panel" style="margin-top:18px;">
+    <div class="panel-head"><span class="t">Broker con bono (opcional)</span></div>
+    <div class="grid g2">
+      <div class="field"><label for="attBono">Bono del broker sobre depósito (%)</label><input type="number" id="attBono" value="0" min="0" max="200" step="5"></div>
+      <div class="field"><label>Capital real invertido</label><div class="stat-val num" id="attInversionReal" style="padding:11px 13px; background:var(--panel2); border:1px solid var(--line); border-radius:9px; font-size:14px;">$819.00</div></div>
+    </div>
+    <div class="led-row" style="margin-top:6px;"><span class="k">Beneficio neto real (con bono)</span><span class="v pos" id="attBeneficioRealBono">+$351.00</span></div>
+    <div class="led-row"><span class="k">ROI real (con bono)</span><span class="v" id="attRoiRealBono">+42.9%</span></div>
+    <div class="formula-box">
+      <span class="fl">Inversión total en broker → <b id="attFB1">$819.00</b></span>
+      <span class="fl">Con <span id="attFB2">0</span>% de bono: dinero real de tu bolsillo <b id="attFB3">$819.00</b> + bono acreditado (perdible) <b id="attFB4">$0.00</b> = <b id="attFB5">$819.00</b> de cobertura</span>
+      <span class="fl">ROI real = Beneficio neto ÷ Capital real invertido → <b id="attFB6">$351.00 ÷ $819.00 = 42.9%</b></span>
+    </div>
+    <div class="note">El bono es capital perdible del broker: no hace falta reponerlo si se pierde, así que reduce el dinero real que sale de tu bolsillo para la misma cobertura, sin cambiar el payout ni el split. Con 0% de bono, estos números son iguales a los de arriba.</div>
   </div>
 </section>
 
@@ -672,12 +727,23 @@
 <section>
   <div class="sec-head"><span class="sec-num">04</span><span class="sec-eyebrow">Ciclos de pago 2 → 4</span></div>
   <div class="note" style="margin-top:0; margin-bottom:16px;">
-    A partir del ciclo 2, el colchón restante = Max Loss Limit − capital ya protegido en el ciclo anterior.
-    Cada ciclo se arma con el valor de balanza que quieras colocar ese pago y el reparto de los días mínimos:
-    uniforme (mismo monto todos los días) o "día fuerte + resto mínimo" (un día grande y el resto al mínimo).
-    Los ciclos están encadenados: el capital protegido final de uno alimenta el colchón restante del siguiente.
+    Del payout del ciclo 1 solo se retira el porcentaje configurado arriba; el resto queda como sobrante en
+    la cuenta. Para el ciclo 2 se arriesga TODO ese sobrante en un día fuerte del lado de futuros — si sale
+    bien se gana el sobrante completo, y eso cuesta en el broker exactamente el valor de balanza que coloques
+    (puede ser $0). Los días mínimos siguientes buscan un monto fijo en futuros, y su costo en broker sale
+    por regla de 3 contra ese mismo día fuerte: sobrante es a balanza como monto del día es a su gasto.
+    El payout del ciclo = sobrante (ya en la cuenta) + ganancia del día fuerte (= sobrante otra vez) + los
+    días mínimos. Cada ciclo alimenta el sobrante del siguiente.
   </div>
   <div id="attCyclesContainer"></div>
+  <div class="readout mini-readout">
+    <div class="ro-cell"><span class="ro-lbl">Profit total (retiros 1→4)</span><span class="ro-val" id="attProfitTotalKpi">$0</span></div>
+    <div class="ro-cell"><span class="ro-lbl">ROI total (1→4)</span><span class="ro-val" id="attRoiTotalKpi">+0%</span></div>
+  </div>
+  <div class="formula-box">
+    <span class="fl"><b>Profit total</b> = split del ciclo 1 + splits de los ciclos 2, 3 y 4 → <b id="attTotalF1">—</b></span>
+    <span class="fl"><b>ROI total</b> = beneficio neto acumulado (1→4) ÷ inversión real acumulada (1→4) → <b id="attTotalF2">—</b></span>
+  </div>
 </section>
 
 </div><!-- /futAttemptsView -->
@@ -1292,6 +1358,10 @@ function calcFut(){
   $('futDHedge').textContent=money2(-v1.gastoTotal);
   $('futDProfit').textContent=(v1.profit>=0?'+':'')+money2(v1.profit); setSign($('futDProfit'),v1.profit);
   $('futDCycRoi').textContent=v1.gastoTotal>0?pct(v1.profit/v1.gastoTotal*100):'—'; setSign($('futDCycRoi'),v1.profit);
+  $('futDF1').textContent=money2(v1.profitLucid)+' × '+Math.round(retiroFrac*100)+'% = '+money2(v1.retirable);
+  $('futDF2').textContent=money2(v1.retirable)+' × '+Math.round(sp*100)+'% = '+money2(v1.retiro);
+  $('futDF3').textContent=money2(v1.retiro)+' − '+money2(v1.gastoTotal)+' = '+(v1.profit>=0?'':'−')+money2(Math.abs(v1.profit));
+  $('futDF4').textContent=v1.gastoTotal>0?(money2(v1.profit)+' ÷ '+money2(v1.gastoTotal)+' = '+pct(v1.profit/v1.gastoTotal*100)):'—';
   $('futDMultiRow').classList.toggle('hidden', nCuentas<=1);
   $('futDCuentasShow').textContent='×'+nCuentas;
   $('futDProfitLucidX').textContent=money2(v1.profitLucid*nCuentas);
@@ -1302,11 +1372,23 @@ function calcFut(){
   // Readout
   $('kpiPlan').textContent=firmFut.value;
   if($('futPropName')) $('futPropName').textContent=firmFut.value;
-  $('kpiV1').textContent=modo;
+  $('kpiV1').textContent=(modo==='estatico'?'Trailing':modo);
   $('kpiProfit').textContent=(v1.profit>=0?'+':'')+money(v1.profit);
   $('kpiProfit').style.color=v1.profit>=0?'var(--pos)':'var(--neg)';
   $('kpiRoi').textContent=v1.gastoTotal>0?pct(v1.profit/v1.gastoTotal*100):'—';
   $('kpiRoi').style.color=v1.profit>=0?'var(--pos)':'var(--neg)';
+
+  // ---------- F5: ciclos de pago 2 → 4 (encadenados desde la vuelta 1) ----------
+  var diasMinPago=Math.max(1,+($('futDiasMinPago').value||5));
+  var bonoPctFc=+($('futBono').value||0), bonoFactorFc=1/(1+bonoPctFc/100);
+  var totF=calcSobranteCycles('fc', v1.profitLucid, v1.retirable, v1.profit, v1.gastoTotal, diasMinPago, retiroFrac, sp, bonoFactorFc, bonoPctFc);
+  var profitTotalF=v1.retiro+totF.retiroSum2a4;
+  var roiTotalF=totF.invertidoAcum>0?totF.beneficioAcum/totF.invertidoAcum*100:0;
+  $('futProfitTotalKpi').textContent=money2(profitTotalF);
+  $('futRoiTotalKpi').textContent=pct(roiTotalF);
+  $('futRoiTotalKpi').style.color=totF.beneficioAcum>=0?'var(--pos)':'var(--neg)';
+  $('futTotalF1').textContent=money2(v1.retiro)+' + '+money2(totF.retiroSum2a4)+' = '+money2(profitTotalF);
+  $('futTotalF2').textContent=totF.invertidoAcum>0?(money2(totF.beneficioAcum)+' ÷ '+money2(totF.invertidoAcum)+' = '+pct(roiTotalF)):'—';
 }
 
 fillFirmsFut();
@@ -1319,139 +1401,225 @@ document.querySelectorAll('.qbtn[data-d1]').forEach(function(btn){
   btn.addEventListener('click', function(){ futD1.value=btn.getAttribute('data-d1'); calcFut(); });
 });
 $('qCol1').addEventListener('click', function(){ futD1.value=+maxlossFut.value||0; calcFut(); });
+var futCyclesContainer=$('futCyclesContainer');
+buildSobranteCycles('fc', futCyclesContainer, function(){ calcFut(); });
+[$('futDiasMinPago'), $('futBono')].forEach(function(e){ e.addEventListener('input', calcFut); });
 applyPresetFut();
 
 // ============================================================
-// FUTUROS — COSTO DE FUNDED POR X INTENTOS (sub-tab)
-// Motor de "regla de 3": ratio = protInit ÷ Max Loss Limit, fijado en el día 1
-// y aplicado igual a los días siguientes. gasto = monto del día × ratio.
+// GENÉRICO — CICLOS DE PAGO POR "SOBRANTE" (día fuerte + regla de 3)
+// Se usa tanto en "Balanza por challenge" (F5) como en "Balanza x Funded" (A4).
+// sobrante = payout - retiroMonto del ciclo anterior.
+// Día 1 (fuerte): arriesgas TODO el sobrante en futuros; si sale bien lo ganas
+// entero, y eso cuesta en el broker exactamente el valor de balanza que
+// coloques (editable, puede ser 0).
+// Días 2..N (mínimos): monto fijo en futuros; su gasto en broker sale por
+// regla de 3 contra el día fuerte: sobrante es a balanza como monto es a gasto.
 // ============================================================
-var attFondeadas=$('attFondeadas'), attIntentos=$('attIntentos'), attCosto=$('attCosto'),
-    attAcct=$('attAcct'), attMaxLoss=$('attMaxLoss'), attBono=$('attBono'),
-    attDiasMin=$('attDiasMin'), attRetiro=$('attRetiro'), attSplit=$('attSplit'),
-    attMontoResto=$('attMontoResto'), attCyclesContainer=$('attCyclesContainer');
-
-function runCicloDias(protInit, D1, ndays, maxLoss, montoRestoFn, retiroFrac, spFrac){
-  var ratio1 = maxLoss>0 ? protInit/maxLoss : 0;
-  var prot=protInit, gastoSum=0, profitLucid=0, rows=[];
-  for(var d=1; d<=ndays; d++){
-    var monto = d===1 ? D1 : montoRestoFn(d);
-    var protShown=prot, gasto=monto*ratio1;
-    prot = prot+gasto;
-    rows.push({d:d, monto:monto, protShown:protShown, ratio:ratio1, gasto:gasto});
-    gastoSum+=gasto; profitLucid+=monto;
-  }
-  var gastoTotal=protInit+gastoSum;
-  var retirable=retiroFrac*profitLucid, retiro=spFrac*retirable;
-  return {rows:rows, profitLucid:profitLucid, retirable:retirable, retiro:retiro, gastoSum:gastoSum, gastoTotal:gastoTotal, protFinal:prot};
+function runSobranteCiclo(sobrante, balanzaValue, diasMin, montoResto, retiroFrac, spFrac){
+  var ratio = sobrante>0 ? balanzaValue/sobrante : 0;
+  var diasRestantes = Math.max(0, diasMin-1);
+  var gastoDiaResto = montoResto*ratio;
+  var gastoRestoSum = diasRestantes*gastoDiaResto;
+  var diaFuerteGanancia = sobrante;
+  var payout = sobrante + diaFuerteGanancia + diasRestantes*montoResto;
+  var inversion = balanzaValue + gastoRestoSum;
+  var retiroMonto = payout*retiroFrac;
+  var splitMonto = retiroMonto*spFrac;
+  var rows=[{d:1, monto:diaFuerteGanancia, gasto:balanzaValue}];
+  for(var i=0;i<diasRestantes;i++){ rows.push({d:2+i, monto:montoResto, gasto:gastoDiaResto}); }
+  return {ratio:ratio, rows:rows, payout:payout, inversion:inversion, retiroMonto:retiroMonto,
+          splitMonto:splitMonto, sobranteSiguiente:payout-retiroMonto};
 }
-function rowsToHtml(rows){
-  var html='';
-  rows.forEach(function(r){
-    html += '<tr><td>'+r.d+'</td><td>'+money2(r.monto)+'</td><td>'+money2(r.protShown)+'</td>'
-      +'<td>'+(r.ratio*100).toFixed(1)+'%</td><td class="neg">−'+money2(r.gasto)+'</td></tr>';
-  });
-  return html;
+function sobranteRowsHtml(rows){
+  return rows.map(function(r){
+    return '<tr><td>'+r.d+'</td><td>'+money2(r.monto)+'</td><td class="neg">−'+money2(r.gasto)+'</td></tr>';
+  }).join('');
 }
-
-function buildCycleHtml(n){
+function buildSobrantePanelHtml(prefix, n){
   return ''
     +'<div class="panel"'+(n>2?' style="margin-top:14px;"':'')+'>'
     +'<div class="cyc-head"><span class="cyc-title">Ciclo '+n+'</span>'
-    +'<span class="mini">Colchón restante antes de este ciclo: <b id="att'+n+'ColchonRestante" style="color:var(--brass);">$0</b></span></div>'
-    +'<div class="grid g3">'
-      +'<div class="field"><label for="att'+n+'Deposito">Valor de la balanza para broker (USD)</label><input type="number" id="att'+n+'Deposito" value="200" min="0" step="10"></div>'
-      +'<div class="field"><label for="att'+n+'Modo">Reparto de días</label><select id="att'+n+'Modo"><option value="uniforme">Uniforme (mismo monto)</option><option value="fuerte">Día fuerte + resto mínimo</option></select></div>'
-      +'<div class="field" id="att'+n+'UniformeBox"><label for="att'+n+'Uniforme">Monto por día (USD)</label><input type="number" id="att'+n+'Uniforme" value="50" min="0" step="10"></div>'
-      +'<div class="field hidden" id="att'+n+'FuerteBox"><label for="att'+n+'Fuerte">Día fuerte (USD)</label><input type="number" id="att'+n+'Fuerte" value="150" min="0" step="10"></div>'
-      +'<div class="field hidden" id="att'+n+'RestoBox"><label for="att'+n+'Resto">Resto días mínimos (USD/día)</label><input type="number" id="att'+n+'Resto" value="30" min="0" step="10"></div>'
+    +'<span class="mini">Sobrante antes de este ciclo: <b id="'+prefix+n+'Sobrante" style="color:var(--brass);">$0</b> · Ratio día mínimo: <b id="'+prefix+n+'Ratio" style="color:var(--brass);">0%</b></span></div>'
+    +'<div class="grid g2">'
+      +'<div class="field"><label for="'+prefix+n+'Deposito">Valor de la balanza — día fuerte (USD, puede ser 0)</label><input type="number" id="'+prefix+n+'Deposito" value="200" min="0" step="10"></div>'
+      +'<div class="field"><label for="'+prefix+n+'MontoResto">Monto días mínimos (USD/día)</label><input type="number" id="'+prefix+n+'MontoResto" value="150" min="0" step="10"></div>'
     +'</div>'
-    +'<div class="divider"><div class="dwrap"><table class="dtable"><thead><tr><th>Día</th><th>Monto</th><th>Protegido</th><th>Prop.</th><th>Gasto broker</th></tr></thead><tbody id="att'+n+'Table"></tbody></table></div></div>'
+    +'<div class="divider"><div class="dwrap"><table class="dtable"><thead><tr><th>Día</th><th>Monto (futuros)</th><th>Gasto broker</th></tr></thead><tbody id="'+prefix+n+'Table"></tbody></table></div></div>'
     +'<div class="divider">'
-      +'<div class="led-row"><span class="k">Profit generado este ciclo</span><span class="v" id="att'+n+'ProfitLucid">$0</span></div>'
-      +'<div class="led-row"><span class="k">Retiro (split)</span><span class="v pos" id="att'+n+'Retiro">+$0</span></div>'
-      +'<div class="led-row"><span class="k">Gasto en broker este ciclo</span><span class="v neg" id="att'+n+'Gasto">−$0</span></div>'
-      +'<div class="led-row"><span class="k">Total invertido real este ciclo</span><span class="v" id="att'+n+'Invertido">$0</span></div>'
-      +'<div class="led-row total"><span class="k">Profit real del ciclo '+n+'</span><span class="v" id="att'+n+'Profit">+$0</span></div>'
-      +'<div class="led-row"><span class="k">ROI del ciclo '+n+'</span><span class="v" id="att'+n+'Roi">+0%</span></div>'
-      +'<div class="led-row"><span class="k">Profit real acumulado (ciclos 1→'+n+')</span><span class="v brass" id="att'+n+'ProfitAcum">+$0</span></div>'
-      +'<div class="led-row"><span class="k">ROI acumulado (ciclos 1→'+n+')</span><span class="v brass" id="att'+n+'RoiAcum">+0%</span></div>'
+      +'<div class="led-row"><span class="k">Payout del ciclo</span><span class="v" id="'+prefix+n+'Payout">$0</span></div>'
+      +'<div class="led-row"><span class="k">Retiro</span><span class="v pos" id="'+prefix+n+'RetiroMonto">+$0</span></div>'
+      +'<div class="led-row"><span class="k">Split</span><span class="v brass" id="'+prefix+n+'SplitMonto">+$0</span></div>'
+      +'<div class="led-row"><span class="k">Inversión broker este ciclo</span><span class="v neg" id="'+prefix+n+'Inversion">−$0</span></div>'
+      +'<div class="led-row"><span class="k">Capital real invertido (con bono)</span><span class="v" id="'+prefix+n+'InversionReal">$0</span></div>'
+      +'<div class="led-row total"><span class="k">Beneficio neto ciclo '+n+'</span><span class="v" id="'+prefix+n+'Beneficio">+$0</span></div>'
+      +'<div class="led-row"><span class="k">ROI ciclo '+n+'</span><span class="v" id="'+prefix+n+'Roi">+0%</span></div>'
+      +'<div class="led-row"><span class="k">Beneficio acumulado (ciclos 1→'+n+')</span><span class="v brass" id="'+prefix+n+'BeneficioAcum">+$0</span></div>'
+      +'<div class="led-row"><span class="k">ROI acumulado</span><span class="v brass" id="'+prefix+n+'RoiAcum">+0%</span></div>'
+    +'</div>'
+    +'<div class="formula-box">'
+      +'<span class="fl"><b>Regla de 3 — gasto de cada día mínimo:</b></span>'
+      +'<span class="fl" id="'+prefix+n+'F1">—</span>'
+      +'<span class="fl" style="margin-top:8px;"><b>Payout del ciclo:</b></span>'
+      +'<span class="fl" id="'+prefix+n+'F2">—</span>'
+      +'<span class="fl"><b>Retiro</b> = <span id="'+prefix+n+'F3">—</span></span>'
+      +'<span class="fl"><b>Split</b> = <span id="'+prefix+n+'F4">—</span></span>'
+      +'<span class="fl" style="margin-top:8px;"><b>Inversión en broker (staircase: día fuerte + días mínimos):</b></span>'
+      +'<span class="fl" id="'+prefix+n+'F5">—</span>'
+      +'<span class="fl" id="'+prefix+n+'F6">—</span>'
+      +'<span class="fl" style="margin-top:8px;"><b>Beneficio neto</b> = <span id="'+prefix+n+'F7">—</span></span>'
+      +'<span class="fl"><b>ROI</b> = <span id="'+prefix+n+'F8">—</span></span>'
+      +'<span class="fl" style="margin-top:8px;"><b>Beneficio acumulado hasta este ciclo:</b></span>'
+      +'<span class="fl" id="'+prefix+n+'FAcum">—</span>'
+      +'<span class="fl" style="margin-top:8px;"><b>Inversión real acumulada hasta este ciclo:</b></span>'
+      +'<span class="fl" id="'+prefix+n+'FAcumInv">—</span>'
     +'</div></div>';
 }
-attCyclesContainer.innerHTML = [2,3,4].map(buildCycleHtml).join('');
-[2,3,4].forEach(function(n){
-  var modoSel=$('att'+n+'Modo');
-  function syncBoxes(){
-    var f = modoSel.value==='fuerte';
-    $('att'+n+'UniformeBox').classList.toggle('hidden', f);
-    $('att'+n+'FuerteBox').classList.toggle('hidden', !f);
-    $('att'+n+'RestoBox').classList.toggle('hidden', !f);
-  }
-  syncBoxes();
-  modoSel.addEventListener('change', function(){ syncBoxes(); calcAttempts(); });
-  [$('att'+n+'Deposito'), $('att'+n+'Uniforme'), $('att'+n+'Fuerte'), $('att'+n+'Resto')].forEach(function(e){
-    e.addEventListener('input', calcAttempts);
-  });
-});
-
-function calcAttempts(){
-  var fondeadas=Math.max(1,+attFondeadas.value||1), intentos=Math.max(1,+attIntentos.value||1);
-  var costoCh=+attCosto.value||0, costoTotal=costoCh*intentos;
-  $('attRatioIntentos').textContent=(intentos/fondeadas).toFixed(1)+'×';
-  $('attTotalIntentos').textContent=money2(costoTotal);
-
-  var S=+attAcct.value||0, maxLoss=+attMaxLoss.value||0, bonoPct=+attBono.value||0;
-  $('attMaxLossPct').textContent = S>0 ? (maxLoss/S*100).toFixed(1)+'% de la cuenta' : '';
-  var bonoFactor = 1/(1+bonoPct/100);
-  var depositoReal=costoTotal*bonoFactor, bonoMonto=costoTotal-depositoReal;
-  $('attDepositoReal').textContent=money2(depositoReal);
-  $('attBonoMonto').textContent=money2(bonoMonto);
-
-  var diasMin=Math.max(1,+attDiasMin.value||1);
-  var retiroFrac=(+attRetiro.value||50)/100, spFrac=(+attSplit.value||90)/100;
-  var montoResto=+attMontoResto.value||0;
-  $('attDia1Display').textContent=money2(costoTotal);
-
-  var c1=runCicloDias(costoTotal, costoTotal, diasMin, maxLoss, function(){return montoResto;}, retiroFrac, spFrac);
-  $('attTable1').innerHTML=rowsToHtml(c1.rows);
-  $('attC1ProfitLucid').textContent=money2(c1.profitLucid);
-  $('attC1Retirable').textContent=money2(c1.retirable);
-  $('attC1Retiro').textContent='+'+money2(c1.retiro);
-  $('attC1Gasto').textContent='−'+money2(c1.gastoSum);
-  $('attC1ProtFinal').textContent=money2(c1.protFinal);
-  var invertidoReal1=c1.gastoTotal*bonoFactor, profit1=c1.retiro-invertidoReal1;
-  $('attC1Invertido').textContent=money2(invertidoReal1);
-  $('attC1Profit').textContent=(profit1>=0?'+':'')+money2(profit1); setSign($('attC1Profit'),profit1);
-  $('attC1Roi').textContent = invertidoReal1>0?pct(profit1/invertidoReal1*100):'—'; setSign($('attC1Roi'),profit1);
-
-  var protCarry=c1.protFinal, profitAcum=profit1, invertidoAcum=invertidoReal1;
+function buildSobranteCycles(prefix, container, onChange){
+  container.innerHTML = [2,3,4].map(function(n){ return buildSobrantePanelHtml(prefix,n); }).join('');
   [2,3,4].forEach(function(n){
-    var depN=+($('att'+n+'Deposito').value||0), modo=$('att'+n+'Modo').value;
-    var colchonRestante=Math.max(0, maxLoss-protCarry);
-    $('att'+n+'ColchonRestante').textContent=money2(colchonRestante);
-    var montoFn;
-    if(modo==='fuerte'){
-      var fuerte=+($('att'+n+'Fuerte').value||0), resto=+($('att'+n+'Resto').value||0);
-      montoFn=function(d){ return d===2?fuerte:resto; };
-    } else {
-      var uni=+($('att'+n+'Uniforme').value||0);
-      montoFn=function(){ return uni; };
-    }
-    var cN=runCicloDias(protCarry, depN, diasMin, maxLoss, montoFn, retiroFrac, spFrac);
-    $('att'+n+'Table').innerHTML=rowsToHtml(cN.rows);
-    $('att'+n+'ProfitLucid').textContent=money2(cN.profitLucid);
-    $('att'+n+'Retiro').textContent='+'+money2(cN.retiro);
-    $('att'+n+'Gasto').textContent='−'+money2(cN.gastoSum);
-    var invertidoRealN=(depN+cN.gastoSum)*bonoFactor, profitN=cN.retiro-invertidoRealN;
-    $('att'+n+'Invertido').textContent=money2(invertidoRealN);
-    $('att'+n+'Profit').textContent=(profitN>=0?'+':'')+money2(profitN); setSign($('att'+n+'Profit'),profitN);
-    $('att'+n+'Roi').textContent = invertidoRealN>0?pct(profitN/invertidoRealN*100):'—'; setSign($('att'+n+'Roi'),profitN);
-    protCarry=cN.protFinal; profitAcum+=profitN; invertidoAcum+=invertidoRealN;
-    $('att'+n+'ProfitAcum').textContent=(profitAcum>=0?'+':'')+money2(profitAcum); setSign($('att'+n+'ProfitAcum'),profitAcum);
-    $('att'+n+'RoiAcum').textContent = invertidoAcum>0?pct(profitAcum/invertidoAcum*100):'—'; setSign($('att'+n+'RoiAcum'),profitAcum);
+    [$(prefix+n+'Deposito'), $(prefix+n+'MontoResto')].forEach(function(e){
+      e.addEventListener('input', onChange);
+    });
   });
 }
-[attFondeadas, attIntentos, attCosto, attAcct, attMaxLoss, attBono, attDiasMin, attRetiro, attSplit, attMontoResto].forEach(function(e){
+function calcSobranteCycles(prefix, seedPayout, seedRetiroMonto, seedBeneficioAcum, seedInvertidoAcum, diasMin, retiroFrac, spFrac, bonoFactor, bonoPct){
+  var sobrante = seedPayout-seedRetiroMonto;
+  var beneficioAcum=seedBeneficioAcum, invertidoAcum=seedInvertidoAcum;
+  var beneficioItems=[{label:'Ciclo 1', value:seedBeneficioAcum}];
+  var invItems=[{label:'Ciclo 1', value:seedInvertidoAcum}];
+  var retiroSum2a4=0;
+  var diasRestantes=Math.max(0,diasMin-1);
+  [2,3,4].forEach(function(n){
+    $(prefix+n+'Sobrante').textContent=money2(sobrante);
+    var dep=+($(prefix+n+'Deposito').value||0), montoResto=+($(prefix+n+'MontoResto').value||0);
+    var r=runSobranteCiclo(sobrante, dep, diasMin, montoResto, retiroFrac, spFrac);
+    $(prefix+n+'Ratio').textContent=(r.ratio*100).toFixed(1)+'%';
+    $(prefix+n+'Table').innerHTML=sobranteRowsHtml(r.rows);
+    $(prefix+n+'Payout').textContent=money2(r.payout);
+    $(prefix+n+'RetiroMonto').textContent='+'+money2(r.retiroMonto);
+    $(prefix+n+'SplitMonto').textContent='+'+money2(r.splitMonto);
+    $(prefix+n+'Inversion').textContent='−'+money2(r.inversion);
+    var inversionReal=r.inversion*bonoFactor;
+    var bonoMonto=r.inversion-inversionReal;
+    var beneficio=r.splitMonto-inversionReal;
+    $(prefix+n+'InversionReal').textContent=money2(inversionReal);
+    $(prefix+n+'Beneficio').textContent=(beneficio>=0?'+':'')+money2(beneficio); setSign($(prefix+n+'Beneficio'),beneficio);
+    var roiN = inversionReal>0?beneficio/inversionReal*100:null;
+    $(prefix+n+'Roi').textContent = roiN!==null?pct(roiN):'—'; setSign($(prefix+n+'Roi'),beneficio);
+
+    var gastoDiaResto = sobrante>0 ? montoResto*r.ratio : 0;
+    $(prefix+n+'F1').textContent = money2(sobrante)+' es a '+money2(dep)+' como '+money2(montoResto)+' es a X → X = '+money2(montoResto)+' × '+money2(dep)+' ÷ '+money2(sobrante)+' = '+money2(gastoDiaResto)+' por día';
+    $(prefix+n+'F2').textContent = money2(sobrante)+' (sobrante ya en cuenta) + '+money2(sobrante)+' (ganancia día fuerte) + '+diasRestantes+' × '+money2(montoResto)+' (días mínimos) = '+money2(r.payout);
+    $(prefix+n+'F3').textContent = money2(r.payout)+' × '+Math.round(retiroFrac*100)+'% = '+money2(r.retiroMonto);
+    $(prefix+n+'F4').textContent = money2(r.retiroMonto)+' × '+Math.round(spFrac*100)+'% = '+money2(r.splitMonto);
+    $(prefix+n+'F5').textContent = money2(dep)+' (pérdida del día fuerte) + '+diasRestantes+' × '+money2(gastoDiaResto)+' (días mínimos) = '+money2(r.inversion)+' invertido en broker';
+    $(prefix+n+'F6').textContent = 'Con '+bonoPct+'% de bono: '+money2(inversionReal)+' reales de tu bolsillo + '+money2(bonoMonto)+' de bono (perdible) = '+money2(r.inversion)+' de cobertura total';
+    $(prefix+n+'F7').textContent = money2(r.splitMonto)+' (split) − '+money2(inversionReal)+' (invertido real) = '+(beneficio>=0?'':'−')+money2(Math.abs(beneficio));
+    $(prefix+n+'F8').textContent = roiN!==null?(money2(beneficio)+' ÷ '+money2(inversionReal)+' = '+pct(roiN)):'sin capital real invertido';
+
+    beneficioItems.push({label:'Ciclo '+n, value:beneficio});
+    invItems.push({label:'Ciclo '+n, value:inversionReal});
+    beneficioAcum+=beneficio; invertidoAcum+=inversionReal;
+    $(prefix+n+'BeneficioAcum').textContent=(beneficioAcum>=0?'+':'')+money2(beneficioAcum); setSign($(prefix+n+'BeneficioAcum'),beneficioAcum);
+    $(prefix+n+'RoiAcum').textContent = invertidoAcum>0?pct(beneficioAcum/invertidoAcum*100):'—'; setSign($(prefix+n+'RoiAcum'),beneficioAcum);
+    $(prefix+n+'FAcum').textContent = beneficioItems.map(function(it){ return it.label+' ('+(it.value>=0?'+':'')+money2(it.value)+')'; }).join(' + ')+' = '+(beneficioAcum>=0?'+':'')+money2(beneficioAcum);
+    $(prefix+n+'FAcumInv').textContent = invItems.map(function(it){ return it.label+' ('+money2(it.value)+')'; }).join(' + ')+' = '+money2(invertidoAcum);
+
+    sobrante=r.sobranteSiguiente;
+    retiroSum2a4+=r.splitMonto;
+  });
+  return {beneficioAcum:beneficioAcum, invertidoAcum:invertidoAcum, retiroSum2a4:retiroSum2a4};
+}
+
+// ============================================================
+// FUTUROS — BALANZA X FUNDED (sub-tab)
+// Regla de 3: ratio = (Funded + Colchón) ÷ Max Loss Limit, fijada de una vez
+// y aplicada igual a cada día de los días mínimos restantes.
+// Día 1 = profit necesario para llenar el Max Loss Limit (colchón de un golpe).
+// ============================================================
+var attFondeadas=$('attFondeadas'), attIntentos=$('attIntentos'), attCosto=$('attCosto'),
+    attMaxLoss=$('attMaxLoss'), attBono=$('attBono'),
+    attDiasMin=$('attDiasMin'), attRetiro=$('attRetiro'), attSplit=$('attSplit'),
+    attMontoResto=$('attMontoResto'), attCyclesContainer=$('attCyclesContainer');
+
+buildSobranteCycles('att', attCyclesContainer, function(){ calcAttempts(); });
+
+function calcAttempts(){
+  // ---- A1: costo pal broker + balanza pal colchón ----
+  var intentos=Math.max(1,+attIntentos.value||1);
+  Math.max(1,+attFondeadas.value||1); // solo informativo, no entra en la fórmula
+  var costoCh=+attCosto.value||0;
+  var costoTotal=costoCh*intentos;          // Costo pal Broker
+  var colchon=costoTotal;                   // Balanza pal colchón — misma cantidad, otra vez
+  var fundedMasColchon=costoTotal+colchon;   // Costo de una Funded + Colchón
+  $('attTotalIntentos').textContent=money2(costoTotal);
+  $('attColchon').textContent=money2(colchon);
+  $('attFundedMasColchon').textContent=money2(fundedMasColchon);
+
+  // ---- A2: días mínimos · regla de 3 ----
+  var maxLoss=+attMaxLoss.value||0;
+  var diasMin=Math.max(1,+attDiasMin.value||1);
+  var montoResto=+attMontoResto.value||0;
+  var diasRestantes=Math.max(0,diasMin-1);
+  $('attDiasRestantesLbl').textContent=diasRestantes;
+  var ratio = maxLoss>0 ? fundedMasColchon/maxLoss : 0;
+  var gastoDiaResto = montoResto*ratio;
+  var gastoRestoSum = diasRestantes*gastoDiaResto;
+  var tblHtml='<tr><td>'+money2(maxLoss)+'</td><td>'+money2(fundedMasColchon)+'</td></tr>';
+  for(var i=0;i<diasRestantes;i++){
+    tblHtml+='<tr><td>'+money2(montoResto)+'</td><td>'+money2(gastoDiaResto)+'</td></tr>';
+  }
+  $('attTable1').innerHTML=tblHtml;
+
+  // ---- A3: ciclo 1 · payout ----
+  var retiroFrac=(+attRetiro.value||50)/100, spFrac=(+attSplit.value||90)/100;
+  $('attRetiroPctLbl').textContent=Math.round(retiroFrac*100);
+  $('attSplitPctLbl').textContent=Math.round(spFrac*100);
+  var payout = maxLoss + diasRestantes*montoResto;       // día 1 = Max Loss Limit + resto de días
+  var inversionTotal = fundedMasColchon + gastoRestoSum;
+  var retiroMonto = payout*retiroFrac;
+  var splitMonto = retiroMonto*spFrac;
+  var beneficioNeto = splitMonto - inversionTotal;
+  var roi1 = inversionTotal>0 ? beneficioNeto/inversionTotal*100 : 0;
+  $('attInversionTotal').textContent=money2(inversionTotal);
+  $('attPayout').textContent=money2(payout);
+  $('attRetiroMonto').textContent=money2(retiroMonto);
+  $('attSplitMonto').textContent=money2(splitMonto);
+  $('attBeneficioNeto').textContent=(beneficioNeto>=0?'+':'')+money2(beneficioNeto);
+  $('attRoi1').textContent=pct(roi1); setSign($('attRoi1'),beneficioNeto);
+  $('attF1').textContent=money2(maxLoss)+' + '+diasRestantes+' × '+money2(montoResto)+' = '+money2(payout);
+  $('attF2').textContent=money2(payout)+' × '+Math.round(retiroFrac*100)+'% = '+money2(retiroMonto);
+  $('attF3').textContent=money2(retiroMonto)+' × '+Math.round(spFrac*100)+'% = '+money2(splitMonto);
+  $('attF4').textContent=money2(splitMonto)+' − '+money2(inversionTotal)+' = '+(beneficioNeto>=0?'':'−')+money2(Math.abs(beneficioNeto));
+  $('attF5').textContent=inversionTotal>0?(money2(beneficioNeto)+' ÷ '+money2(inversionTotal)+' = '+pct(roi1)):'—';
+
+  var bonoPct=+attBono.value||0, bonoFactor=1/(1+bonoPct/100);
+  var inversionReal=inversionTotal*bonoFactor;
+  var beneficioReal=splitMonto-inversionReal;
+  var roiReal=inversionReal>0?beneficioReal/inversionReal*100:0;
+  $('attInversionReal').textContent=money2(inversionReal);
+  $('attBeneficioRealBono').textContent=(beneficioReal>=0?'+':'')+money2(beneficioReal);
+  $('attRoiRealBono').textContent=pct(roiReal); setSign($('attRoiRealBono'),beneficioReal);
+  var bonoMonto=inversionTotal-inversionReal;
+  $('attFB1').textContent=money2(inversionTotal);
+  $('attFB2').textContent=bonoPct;
+  $('attFB3').textContent=money2(inversionReal);
+  $('attFB4').textContent=money2(bonoMonto);
+  $('attFB5').textContent=money2(inversionTotal);
+  $('attFB6').textContent=inversionReal>0?(money2(beneficioReal)+' ÷ '+money2(inversionReal)+' = '+pct(roiReal)):'—';
+
+  // ---- A4: ciclos de pago 2 → 4 (encadenados por sobrante) ----
+  var totA=calcSobranteCycles('att', payout, retiroMonto, beneficioReal, inversionReal, diasMin, retiroFrac, spFrac, bonoFactor, bonoPct);
+  var profitTotalA=splitMonto+totA.retiroSum2a4;
+  var roiTotalA=totA.invertidoAcum>0?totA.beneficioAcum/totA.invertidoAcum*100:0;
+  $('attProfitTotalKpi').textContent=money2(profitTotalA);
+  $('attRoiTotalKpi').textContent=pct(roiTotalA);
+  $('attRoiTotalKpi').style.color=totA.beneficioAcum>=0?'var(--pos)':'var(--neg)';
+  $('attTotalF1').textContent=money2(splitMonto)+' + '+money2(totA.retiroSum2a4)+' = '+money2(profitTotalA);
+  $('attTotalF2').textContent=totA.invertidoAcum>0?(money2(totA.beneficioAcum)+' ÷ '+money2(totA.invertidoAcum)+' = '+pct(roiTotalA)):'—';
+}
+[attFondeadas, attIntentos, attCosto, attMaxLoss, attBono, attDiasMin, attRetiro, attSplit, attMontoResto].forEach(function(e){
   e.addEventListener('input', calcAttempts);
 });
 calcAttempts();
