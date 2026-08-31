@@ -280,6 +280,35 @@
   .formula-box .fl{display:block;}
   .readout.mini-readout{grid-template-columns:repeat(2,1fr); margin-top:16px;}
 
+  /* ---------- BROKERS Y COMUNIDAD ---------- */
+  .broker-list{display:grid; grid-template-columns:1fr; gap:12px;}
+  .broker-card{
+    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding:16px 18px; border:1px solid var(--line-soft); border-radius:var(--radius);
+    background:linear-gradient(180deg,var(--panel2),rgba(10,13,20,.6));
+  }
+  .broker-info{min-width:0;}
+  .broker-rank{
+    display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.14em;
+    color:var(--brass); border:1px solid rgba(217,181,111,.35); border-radius:5px; padding:2px 7px; margin-bottom:7px;
+  }
+  .broker-name{font-size:15.5px; font-weight:600; color:var(--fg); margin-bottom:4px;}
+  .broker-desc{font-size:13px; color:var(--fg-dim); line-height:1.5;}
+  .broker-link{
+    flex-shrink:0; font-family:'IBM Plex Sans',sans-serif; font-size:13px; font-weight:600;
+    color:var(--ink); background:linear-gradient(120deg,var(--brass),#c9a45f); border:none;
+    border-radius:9px; padding:10px 18px; text-decoration:none; white-space:nowrap;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .broker-link:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(217,181,111,.25);}
+  .community-link{
+    display:inline-flex; align-items:center; gap:8px; font-family:'IBM Plex Sans',sans-serif;
+    font-size:14px; font-weight:600; color:var(--ink); background:linear-gradient(120deg,#5865F2,#7289DA);
+    border-radius:9px; padding:12px 20px; text-decoration:none; margin-top:6px;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .community-link:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(88,101,242,.35);}
+
   /* pulso cuando un valor cambia */
   @keyframes flashUp{0%{color:var(--pos); text-shadow:0 0 16px rgba(111,187,143,.75);} 100%{}}
   @keyframes flashDown{0%{color:var(--neg); text-shadow:0 0 16px rgba(216,120,106,.75);} 100%{}}
@@ -312,6 +341,7 @@
     <button id="tabForex" class="on" type="button">Forex · CFD</button>
     <button id="tabFut" type="button">Futuros<span class="tk">nuevo</span></button>
     <button id="tabLotFut" type="button">Lotaje</button>
+    <button id="tabBrokers" type="button">Brokers</button>
     <button id="tabAyuda" type="button">Guía</button>
   </div>
 </header>
@@ -843,6 +873,90 @@
 </div><!-- /lotFutMode -->
 
 <!-- ================= INSTRUCCIONES ================= -->
+<div id="brokersMode" class="hidden">
+
+<section>
+  <div class="sec-head"><span class="sec-num">◆</span><span class="sec-eyebrow">Comunidad</span></div>
+  <div class="panel">
+    <p style="line-height:1.6; color:var(--fg-dim); margin-bottom:14px;">
+      Únete a la comunidad de <b style="color:var(--fg);">Dezzicrew</b> en Discord: dudas sobre la balanza,
+      señales, seguimiento de cuentas fondeadas y soporte directo.
+    </p>
+    <a class="community-link" href="https://discord.gg/MfvSCG4wX3" target="_blank" rel="noopener">Unirme al Discord de Dezzicrew →</a>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">01</span><span class="sec-eyebrow">Top brokers con bono — para cubrirte en futuros, props y CFDs</span></div>
+  <div class="broker-list">
+    <div class="broker-card">
+      <div class="broker-info">
+        <span class="broker-rank">#1</span>
+        <div class="broker-name">BridgeMarkets</div>
+        <div class="broker-desc">Bono recurrente de 100%</div>
+      </div>
+      <a class="broker-link" href="https://trading.bridgemarkets.global/register?ref=ad3c1aeb-6a6b-4e&branchUuid=7baed436-9bfb-4503-a97e-c" target="_blank" rel="noopener">Abrir cuenta →</a>
+    </div>
+    <div class="broker-card">
+      <div class="broker-info">
+        <span class="broker-rank">#2</span>
+        <div class="broker-name">Vantage</div>
+        <div class="broker-desc">Bono recurrente de 25% + bono de primer depósito del 150%</div>
+      </div>
+      <a class="broker-link" href="https://vigco.co/la-com-inv/Fu69KiSV" target="_blank" rel="noopener">Abrir cuenta →</a>
+    </div>
+    <div class="broker-card">
+      <div class="broker-info">
+        <span class="broker-rank">#3</span>
+        <div class="broker-name">Moneta Markets</div>
+        <div class="broker-desc">Bono de primer depósito del 50% + bono recurrente del 20%</div>
+      </div>
+      <a class="broker-link" href="https://www.monetamarkets.com/open-live-account/?affid=Nzc0NzQwNQ==&ibplan=146,35,7,8,152,28" target="_blank" rel="noopener">Abrir cuenta →</a>
+    </div>
+  </div>
+  <div class="note">El bono es capital perdible que otorga el broker sobre tu depósito: no hace falta reponerlo si se pierde, así que reduce el dinero real que sale de tu bolsillo para armar la balanza. Consulta siempre los términos vigentes del bono en la web del broker antes de depositar.</div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">02</span><span class="sec-eyebrow">Top brokers — para cubrirte en futuros, props y CFDs</span></div>
+  <div class="broker-list">
+    <div class="broker-card">
+      <div class="broker-info">
+        <span class="broker-rank">#1</span>
+        <div class="broker-name">Exness</div>
+        <div class="broker-desc">Spread muy bajo en Nasdaq</div>
+      </div>
+      <a class="broker-link" href="https://one.exnessonelink.com/a/wbvmp92wpm" target="_blank" rel="noopener">Abrir cuenta →</a>
+    </div>
+    <div class="broker-card">
+      <div class="broker-info">
+        <span class="broker-rank">#2</span>
+        <div class="broker-name">TickMill</div>
+        <div class="broker-desc">Spread muy bajo en Nasdaq</div>
+      </div>
+      <a class="broker-link" href="https://tickmill.link/4wBZBHu" target="_blank" rel="noopener">Abrir cuenta →</a>
+    </div>
+    <div class="broker-card">
+      <div class="broker-info">
+        <span class="broker-rank">#3</span>
+        <div class="broker-name">Axi</div>
+        <div class="broker-desc">Acepta tarjetas de EE. UU. y ciudadanos españoles</div>
+      </div>
+      <a class="broker-link" href="https://www.axi.com/int/live-account?promocode=4729686" target="_blank" rel="noopener">Abrir cuenta →</a>
+    </div>
+    <div class="broker-card">
+      <div class="broker-info">
+        <span class="broker-rank">#4</span>
+        <div class="broker-name">HFM</div>
+        <div class="broker-desc">Leverage 1:2000 — ideal para cubrirte con oro y forex</div>
+      </div>
+      <a class="broker-link" href="https://www.hfm.com/sv/en/?refid=30414569" target="_blank" rel="noopener">Abrir cuenta →</a>
+    </div>
+  </div>
+</section>
+
+</div><!-- /brokersMode -->
+
 <div id="ayudaMode" class="hidden">
 
 <section>
@@ -1708,11 +1822,12 @@ subFutChallenge.addEventListener('click', function(){ setFutSub('challenge'); })
 subFutAttempts.addEventListener('click', function(){ setFutSub('attempts'); });
 
 // ---------- Toggle de clase de activo (4 pestañas) ----------
-var tabForex=$('tabForex'), tabFut=$('tabFut'), tabLotFut=$('tabLotFut'), tabAyuda=$('tabAyuda');
+var tabForex=$('tabForex'), tabFut=$('tabFut'), tabLotFut=$('tabLotFut'), tabBrokers=$('tabBrokers'), tabAyuda=$('tabAyuda');
 var MODOS = {
   forex:{el:$('forexMode'), tab:tabForex, calc:function(){ calc(); }},
   fut:{el:$('futuresMode'), tab:tabFut, calc:function(){ futAttemptsView.classList.contains('hidden') ? calcFut() : calcAttempts(); }},
   lotfut:{el:$('lotFutMode'), tab:tabLotFut, calc:function(){ calcLotFut(); }},
+  brokers:{el:$('brokersMode'), tab:tabBrokers, calc:null},
   ayuda:{el:$('ayudaMode'), tab:tabAyuda, calc:null}
 };
 function setMode(name){
@@ -1727,6 +1842,7 @@ function setMode(name){
 tabForex.addEventListener('click', function(){ setMode('forex'); });
 tabFut.addEventListener('click', function(){ setMode('fut'); });
 tabLotFut.addEventListener('click', function(){ setMode('lotfut'); });
+tabBrokers.addEventListener('click', function(){ setMode('brokers'); });
 tabAyuda.addEventListener('click', function(){ setMode('ayuda'); });
 
 applyPreset();
